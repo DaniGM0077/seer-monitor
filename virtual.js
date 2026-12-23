@@ -63,11 +63,11 @@ function render(){
   el('tiles').children[i].querySelector('strong').textContent=fmt(row[key])+' '+unit;
   if(i<3)chart(el('graphs').children[i],series[i])
  });
- el('events').replaceChildren();
+ el('simevents').replaceChildren();
  for(const r of rows.slice(0,t+1)){
   if(r.estado===rows[r.t_s-1]?.estado)continue;
   const div=document.createElement('div'),b=document.createElement('b');
-  b.textContent=r.t_s+' s';div.append(b,r.estado==='Lectura válida'&&r.t_s?'Lectura recuperada':r.estado);el('events').prepend(div)
+  b.textContent=r.t_s+' s';div.append(b,r.estado==='Lectura válida'&&r.t_s?'Lectura recuperada':r.estado);el('simevents').prepend(div)
  }
 }
 function stop(){clearInterval(timer);timer=null}
@@ -87,12 +87,14 @@ series.forEach(([,label],i)=>{
 });
 el('scrub').oninput=e=>{stop();t=Number(e.target.value);render()};
 el('play').onclick=()=>{if(timer){stop();render()}else start()};
-el('reset').onclick=()=>select(mode);
+el('simreset').onclick=()=>select(mode);
 el('speed').onchange=()=>{if(timer)start()};
-el('csv').onclick=()=>{
+el('simcsv').onclick=()=>{
  const csv=[Object.keys(rows[0]),...rows.slice(0,t+1).map(Object.values)].map(r=>r.join(',')).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
  a.download='SEER_SIMULADO_'+mode+'_'+t+'s.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 };
-window.addEventListener('resize',render);select(0)
+window.addEventListener('resize',render);
+document.addEventListener('labMode',()=>{stop();render()});
+select(0)
 })();

@@ -1,7 +1,7 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b1014"><title>SEER · Monitor compartido</title><link rel="stylesheet" href="style.css?v=16">
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b1014"><title>SEER · Monitor compartido</title><link rel="stylesheet" href="virtual.css?v=17"><link rel="stylesheet" href="style.css?v=17">
 <body><header><div class="wrap top">
 <div class="brand"><svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="3.3"><path d="M10 10L30 30M10 30L30 10"/><circle cx="10" cy="10" r="7"/><circle cx="30" cy="10" r="7"/><circle cx="10" cy="30" r="7"/><circle cx="30" cy="30" r="7"/></svg>SEER <span>Ground Station</span></div>
-<nav><button data-tab="monitor" class="on">Monitor</button><button data-tab="history">Registros</button><button data-tab="guide">Guía</button><a class="labLink" target="_blank" rel="noopener noreferrer" href="banco.html">Banco virtual</a></nav>
+<nav><button data-tab="monitor" class="on">Monitor</button><button data-tab="history">Registros</button><button data-tab="guide">Guía</button><button data-tab="lab">Banco</button></nav>
 <div class="right"><span class="tag">SOLO LECTURA</span><time id="clock"></time></div></div></header>
 <main class="wrap">
 <section id="monitor">
@@ -28,6 +28,49 @@
 <div class="row"><span>MicoAir MTF-02P <small>Altura y flujo óptico</small></span><b>Sin conectar</b></div>
 <div class="row"><span>MicoAir743 V2 <small>Control de vuelo</small></span><b>Sin integrar</b></div></article>
 </div></section>
+<section id="lab" hidden>
+<div class="intro"><div><div class="eyebrow">SEER X250 / SOLO LECTURA</div><h1>Banco de pruebas</h1></div>
+<div class="labModes"><button data-mode="live">Directo</button><button data-mode="replay">Reproducción</button><button data-mode="sim">Simulación</button></div></div>
+<div id="observed">
+<article>
+<div class="title"><h2 id="labTitle"></h2><span class="mini" id="labOrigin"></span></div>
+<div id="labFiles" hidden>
+<select id="labSessions" aria-label="Sesión de la Pi" hidden></select>
+<label class="outline">Abrir JSONL<input type="file" id="labFile" accept=".jsonl,.ndjson" hidden></label>
+<small>El archivo se lee solo en este navegador.</small></div>
+<p id="labNotice" role="status"></p>
+<div id="labMetrics"></div>
+<div class="title"><strong id="labChart"></strong><span class="mini" id="labTime"></span></div>
+<div class="plot big"><canvas id="labPlot" aria-label="Valores medidos en la Raspberry"></canvas><i id="labCursor" hidden></i></div>
+<div class="legend" id="labStats"></div>
+<div id="labControls" hidden>
+<input id="labSeek" type="range" min="0" max="0" step="1" value="0" aria-label="Muestra de la grabación">
+<div class="labBar"><button class="primary" id="labPlay">Reproducir</button><button class="outline" id="labReset">Inicio</button>
+<select aria-label="Velocidad" id="labSpeed"><option>1×</option><option>10×</option><option selected>60×</option><option>300×</option></select>
+<button class="outline" id="labNext">Siguiente SSH &gt; 100 ms</button></div>
+</div>
+<div class="labBar"><span id="labSummary"></span><button class="outline" id="labExport" disabled>CSV de mediciones</button></div>
+</article>
+<article class="labPending"><h2>Instrumentación pendiente</h2><p>Batería, altura, flujo óptico y actitud sin fuente integrada. Los avisos de la Raspberry no miden la tensión de la batería.</p></article>
+</div>
+<div id="synth" hidden><p class="tag">SIMULACIÓN · Datos sintéticos independientes del monitor</p><div class="layout"><aside>
+<article><h2>Ensayo</h2><div id="options"></div>
+<p id="explain"></p></article>
+<article><div class="title"><h2>Sucesos</h2><button class="outline" id="simcsv">CSV ↓</button></div><div id="simevents"></div></article>
+</aside>
+<div class="board"><article>
+<div class="title"><strong id="phase" role="status"></strong><span id="time"></span></div>
+<div id="tiles"></div>
+<div id="graphs"></div>
+<label for="scrub" class="mini">TIEMPO SIMULADO · SEGUNDOS</label>
+<input id="scrub" type="range" min="0" max="60" value="0" step="1">
+<div class="ticks"><span>0</span><span>15</span><span>30</span><span>45</span><span>60</span></div>
+<div class="bar"><button class="primary" id="play">Iniciar</button><button class="outline" id="simreset">Reiniciar</button><select id="speed" aria-label="Velocidad de reproducción"><option value="1">1×</option><option value="3" selected>3×</option><option value="6">6×</option></select></div>
+</article>
+<details><summary>Cómo interpretar los resultados</summary><p>Un segundo por muestra. En el enlace se conserva la última lectura con su antigüedad hasta que cumple 7 s. Si el contador del sensor no avanza durante 3 s, se oculta la altura. Una altura constante con contador nuevo sigue siendo válida.</p>
+<p>La fuente ficticia parte de 12 V. La tensión se calcula como V = 12 − I × R y la potencia como P = V × I. R vale 0,04 Ω y sube a 0,30 Ω durante la caída. El aviso por debajo de 10,5 V es solo un ejemplo para el simulador. No representa la batería ni los límites del X250.</p>
+<p>El CSV contiene el tramo recorrido hasta el cursor. Los huecos son datos ausentes. El gráfico muestra la última lectura visible. Estos ensayos prueban la lógica del banco virtual. No validan el sensor, el vuelo ni la electrónica física.</p></details></div></div>
+</div></section>
 <section id="history" hidden>
 <div class="intro"><div><div class="eyebrow">LECTURAS COMPARTIDAS</div><h1>Registros</h1></div></div>
 <article><div class="title"><h2>Sesiones de banco</h2><button class="outline" id="reload">Actualizar</button></div>
@@ -50,5 +93,5 @@
 <p>La red mide el viaje de ida y vuelta entre el portátil y la Pi. La consulta SSH incluye el tiempo de lectura de la placa. Los avisos de alimentación no miden el voltaje.</p>
 <p>Los datos llegan cada 8–10 segundos. Pasados 25 segundos sin una lectura nueva, verás el último registro con su fecha. En <b>Registros</b> puedes descargar PDF, CSV y JSONL.</p>
 </article></div></section>
-<footer><span class="school">SEER X250 &nbsp; / &nbsp; Salesianos Atocha <img src="salesianos-atocha.png" alt="" width="127" height="30"></span><span>Visor compartido · v1.5</span></footer></main>
-<script src="app.js?v=14"></script><script defer src="three.min.js"></script><script defer src="modelo.js"></script><script defer src="view.js?v=14"></script></body></html>
+<footer><span class="school">SEER X250 &nbsp; / &nbsp; Salesianos Atocha <img src="salesianos-atocha.png" alt="" width="127" height="30"></span><span>Visor compartido · v1.7</span></footer></main>
+<script src="app.js?v=17"></script><script defer src="three.min.js"></script><script defer src="modelo.js"></script><script defer src="view.js?v=17"></script><script src="virtual.js?v=17"></script><script src="lab.js?v=17"></script></body></html>
