@@ -1,0 +1,27 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b1014"><title>SEER · Monitor compartido</title><link rel="stylesheet" href="style.css">
+<body><header><div class="wrap top">
+<div class="brand"><svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="3.3"><path d="M10 10L30 30M10 30L30 10"/><circle cx="10" cy="10" r="7"/><circle cx="30" cy="10" r="7"/><circle cx="10" cy="30" r="7"/><circle cx="30" cy="30" r="7"/></svg>SEER <span>Ground Station</span></div>
+<div class="right"><span class="tag">SOLO LECTURA</span><time id="clock"></time></div></div></header>
+<main class="wrap">
+<section id="monitor">
+<div class="intro"><div><div class="eyebrow">SEER-PI &nbsp; / &nbsp; RASPBERRY PI 5</div><h1>Monitor compartido</h1></div><div class="links"><span id="netstat" class="status">Red · Comprobando</span><span id="pistat" class="status">SSH · Comprobando</span></div></div><div id="sharing" role="status">Conectando…</div><div class="grid">
+<article class="scene">
+<div class="title"><h2>SEER <em>X250</em></h2><button type="button" class="outline" id="plate" aria-controls="model" title="Ocultar la placa superior P02">Quitar placa</button><select id="device" aria-label="Componente del modelo"><option value="">Inspeccionar pieza</option></select></div>
+<div id="stage"><canvas id="model" tabindex="0" aria-label="Modelo 3D de referencia. Arrastra para girar o usa las flechas."></canvas><img id="fallback" hidden src="conjunto.png" alt="Vista de referencia del SEER X250"></div>
+<div id="telecard" hidden><div class="title"><strong id="partTitle"></strong><button id="leave" aria-label="Cerrar información">×</button></div><div id="partStatus"></div><div id="partValues"></div></div><div class="piece" id="piece">Arrastra para girar · Pulsa una pieza</div>
+<div class="controls"><div><button data-v="0" aria-pressed="true">3D</button><button data-v="1">Planta</button><button data-v="2">Lateral</button><button data-v="3">Bajo</button></div><button id="explode">Despiece ＋</button><button id="reset" title="Restablecer vista" aria-label="Restablecer vista">↺</button></div>
+</article>
+<article class="tele">
+<div class="title"><h2>Telemetría</h2><span class="mini" id="updated">SIN MUESTRAS</span></div>
+<div id="metrics"></div>
+<div class="chartHead"><strong id="chartName">Red · Ida y vuelta</strong><select id="interval" aria-label="Ventana de gráfica"><option value="30">1 min</option><option value="60">2 min</option></select></div>
+<div class="plot"><canvas id="plot" aria-label="Serie temporal de la métrica elegida"></canvas><span id="empty"></span><span id="tooltip" hidden></span></div>
+<div class="legend" id="stats"></div></article>
+<article class="shared"><div class="title"><h2>Inspección del X250</h2><span class="mini">V90</span></div><p>Pulsa <b>Pi</b> para ver temperatura, uso de CPU y RAM. Selecciona A, B, C o D para identificar cada motor. Las letras indican posiciones en el modelo.</p><p>Solo la Raspberry está conectada al banco. Una lectura ausente se muestra como un guion. La orientación del dibujo es manual.</p></article><article class="sensors"><div class="title"><h2>Sistemas</h2><span class="mini">LECTURA</span></div>
+<div class="row"><span>Alimentación <small>Indicadores de la Pi</small></span><b id="flags">Sin lectura</b></div>
+<div class="row"><span>microSD <small>Espacio libre</small></span><b id="disk">Sin lectura</b></div>
+<div class="row"><span>MicoAir MTF-02P <small>Altura y flujo óptico</small></span><b>Sin conectar</b></div>
+<div class="row"><span>MicoAir743 V2 <small>Control de vuelo</small></span><b>Sin integrar</b></div></article>
+</div></section>
+<footer>SEER X250 &nbsp; / &nbsp; Salesianos Atocha <span>Visor compartido · v1.1</span></footer></main>
+<script src="three.min.js"></script><script src="modelo.js"></script><script src="view.js"></script><script src="app.js"></script></body></html>
