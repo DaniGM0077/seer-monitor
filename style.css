@@ -53,6 +53,14 @@ footer{padding:24px 0;color:#8f9daa;font-size:13px}.exports{flex-wrap:wrap;margi
 .quick{flex-wrap:wrap}
 #alerts{max-height:140px;overflow:auto}
 .labLink{font-size:14px;color:var(--accent);font-weight:600}@media(max-width:550px){nav{justify-content:space-between;gap:4px}nav button,.labLink{font-size:12px}}
+#fcInfo{display:block;overflow-wrap:anywhere}
+#fc .title{flex-wrap:wrap}
+#fc label{cursor:pointer}
+#fc small{color:var(--sub)}
+#fcPlot{width:100%;height:100%}
+@media(max-width:600px){nav{gap:4px;justify-content:space-between}nav button{font-size:11px}}
+
+#fc .fcIntro{max-width:92ch;margin:0 0 18px;font-size:15px;line-height:1.55;color:#c2d0db}#fc .fcIntro strong{color:var(--mint)}#fcInfo{line-height:1.55;padding:9px 12px}
 
 #sharing{color:#c1ced9;font-size:14px;margin:-6px 0 17px}
 #events,#feedback{overflow-wrap:anywhere}#events small{white-space:pre-line}#histMetric,#sessions{min-width:0}
