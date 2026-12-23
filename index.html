@@ -1,6 +1,7 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b1014"><title>SEER · Monitor compartido</title><link rel="stylesheet" href="style.css">
 <body><header><div class="wrap top">
 <div class="brand"><svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="3.3"><path d="M10 10L30 30M10 30L30 10"/><circle cx="10" cy="10" r="7"/><circle cx="30" cy="10" r="7"/><circle cx="10" cy="30" r="7"/><circle cx="30" cy="30" r="7"/></svg>SEER <span>Ground Station</span></div>
+<nav><button data-tab="monitor" class="on">Monitor</button><button data-tab="history">Registros</button><button data-tab="guide">Guía</button></nav>
 <div class="right"><span class="tag">SOLO LECTURA</span><time id="clock"></time></div></div></header>
 <main class="wrap">
 <section id="monitor">
@@ -17,11 +18,37 @@
 <div class="chartHead"><strong id="chartName">Red · Ida y vuelta</strong><select id="interval" aria-label="Ventana de gráfica"><option value="30">1 min</option><option value="60">2 min</option></select></div>
 <div class="plot"><canvas id="plot" aria-label="Serie temporal de la métrica elegida"></canvas><span id="empty"></span><span id="tooltip" hidden></span></div>
 <div class="legend" id="stats"></div></article>
-<article class="shared"><div class="title"><h2>Inspección del X250</h2><span class="mini">V90</span></div><p>Pulsa <b>Pi</b> para ver temperatura, uso de CPU y RAM. Selecciona A, B, C o D para identificar cada motor. Las letras indican posiciones en el modelo.</p><p>Solo la Raspberry está conectada al banco. Una lectura ausente se muestra como un guion. La orientación del dibujo es manual.</p></article><article class="sensors"><div class="title"><h2>Sistemas</h2><span class="mini">LECTURA</span></div>
+<article class="console"><div class="title"><h2>Consola</h2><span class="mini">SIN ACTUACIÓN</span></div>
+<div id="feedback" aria-live="polite">Pulsa Estado para consultar la última lectura o escribe «¿Cuánto espacio queda?».</div>
+<form id="terminal"><span>›</span><input id="command" aria-label="Orden de banco" placeholder="Escribe estado, red o temperatura…" maxlength="150" autocomplete="off"><button type="submit" class="primary">Consultar</button></form>
+<div class="quick"><button>Estado</button><button>Red</button><button>Temperatura</button><button>Vista previa</button></div></article>
+<article class="sensors"><div class="title"><h2>Sistemas</h2><span class="mini">LECTURA</span></div>
 <div class="row"><span>Alimentación <small>Indicadores de la Pi</small></span><b id="flags">Sin lectura</b></div>
 <div class="row"><span>microSD <small>Espacio libre</small></span><b id="disk">Sin lectura</b></div>
 <div class="row"><span>MicoAir MTF-02P <small>Altura y flujo óptico</small></span><b>Sin conectar</b></div>
 <div class="row"><span>MicoAir743 V2 <small>Control de vuelo</small></span><b>Sin integrar</b></div></article>
 </div></section>
+<section id="history" hidden>
+<div class="intro"><div><div class="eyebrow">LECTURAS COMPARTIDAS</div><h1>Registros</h1></div></div>
+<article><div class="title"><h2>Sesiones de banco</h2><button class="outline" id="reload">Actualizar</button></div>
+<p id="info">Abre el enlace completo para consultar las lecturas.</p>
+<div id="series" hidden>
+<div class="exports"><select id="sessions" aria-label="Sesión"></select><select id="histMetric" aria-label="Métrica del registro"></select><button class="outline" id="pdf">PDF</button><button class="outline" id="csv">CSV</button><button class="outline" id="jsonl">JSONL</button></div>
+<div class="plot big"><canvas id="histPlot" aria-label="Historial de la medida seleccionada"></canvas></div><div class="legend" id="histStats"></div>
+<p id="scope">El historial de esta pestaña empieza con el último bloque disponible y acumula hasta dos horas de lecturas. Descarga una copia antes de cerrarla.</p></div></article>
+<article><div class="title"><h2>Consultas de esta pestaña</h2><button class="outline" id="clear">Limpiar</button></div><div id="events">Aún no has hecho ninguna consulta.</div></article>
+</section>
+<section id="guide" hidden><div class="intro"><div><div class="eyebrow">SEER X250</div><h1>Guía de banco</h1></div></div>
+<div class="grid"><article><h2>Consultar el estado</h2>
+<p>Abre el enlace completo que compartió Dani. La dirección sin la parte que empieza por # permite ver el modelo y esta guía. Guarda el enlace completo en privado.</p>
+<p>En Monitor, escribe <b>estado</b> para ver la última muestra disponible. También puedes preguntar «¿Cómo está la Raspberry?» o «¿Cuánto espacio queda?».</p>
+<p>Prueba <b>temperatura</b>, <b>CPU</b>, <b>RAM</b>, <b>wifi</b>, <b>red</b>, <b>alimentación</b> y <b>disco</b>. Para cambiar de gráfica, pulsa la tarjeta correspondiente.</p>
+<p>La consola interpreta las consultas en tu navegador. Vista previa muestra el ejemplo del banco sin transmitir órdenes ni accionar motores.</p></article>
+<article><h2>Inspeccionar el X250</h2>
+<p>Arrastra el modelo v90 para girarlo. Pulsa <b>Quitar placa</b> para descubrir la electrónica. Usa <b>Pi</b> o selecciona una pieza en el menú.</p>
+<p>Las letras A–D identifican la posición de cada motor en el dibujo. Solo la Raspberry dispone de lecturas de banco. Un guion indica que falta una medida.</p>
+<p>La red mide el viaje de ida y vuelta entre el portátil y la Pi. La consulta SSH incluye el tiempo de lectura de la placa. Los avisos de alimentación no miden el voltaje.</p>
+<p>Los datos llegan cada 8–10 segundos. Pasados 25 segundos sin una lectura nueva, verás el último registro con su fecha. En <b>Registros</b> puedes descargar PDF, CSV y JSONL.</p>
+</article></div></section>
 <footer>SEER X250 &nbsp; / &nbsp; Salesianos Atocha <span>Visor compartido · v1.1</span></footer></main>
 <script src="three.min.js"></script><script src="modelo.js"></script><script src="view.js"></script><script src="app.js"></script></body></html>

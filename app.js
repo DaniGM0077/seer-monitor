@@ -69,6 +69,160 @@ $('#plot').onpointermove=e=>{
  t.hidden=false;t.textContent=ts(p[2].unix_s*1000)+' · '+measurement(metric,p[2][metric]);t.style.left=Math.max(0,Math.min(p[0],$('#plot').clientWidth-t.offsetWidth))+'px'
 };
 $('#plot').onpointerleave=()=>$('#tooltip').hidden=true;
+const buckets={samples:new Map(),net:new Map()},queries=[];
+let sessions=[];
+const iso=d=>new Date(d.unix_s*1000).toISOString();
+const local=d=>new Date(d.unix_s*1000).toLocaleString('es-ES');
+function collect(){
+ for(const [name,map] of Object.entries(buckets)){
+  const batch=data[name]||[];
+  for(const d of batch)map.set(d.unix_s,d);
+  if(map.size){
+   const cutoff=[...map.keys()].at(-1)-7200;
+   for(const k of map.keys())if(k<cutoff)map.delete(k);
+  }
+ }
+ if(!$('#history').hidden)archive()
+}
+function answer(q,s){
+ $('#feedback').textContent=s;
+ queries.unshift([ts(Date.now()),q,s]);queries.length=Math.min(queries.length,50)
+}
+function run(input){
+ const q=input.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f¿?¡!.]/g,'').trim();
+ const reply=s=>answer(input,s);
+ if(!q)return reply('Escribe una consulta o elige uno de los botones inferiores.');
+ if(['vista previa','sube a 40 cm, espera 10 segundos y aterriza'].includes(q))return reply('Vista previa local · Subir a 40 cm → esperar 10 s → aterrizar. No se envía al equipo.');
+ const alias={'como esta la raspberry':'estado','como esta la pi':'estado','como esta seer':'estado','dame el estado':'estado','a que temperatura esta la raspberry':'temperatura','que temperatura tiene':'temperatura','que temperatura tiene la pi':'temperatura','como esta la red':'red','cuanto espacio queda':'disco','cuanta memoria queda':'memoria','latencia':'red','senal':'wifi','avisos':'alimentacion','wi-fi':'wifi'};
+ const cmd=Object.hasOwn(alias,q)?alias[q]:q;
+ if(cmd==='ayuda'||cmd==='guia'){tab('guide');return}
+ if(cmd==='registros'){tab('history');return}
+ if(!['estado','temperatura','cpu','ram','wifi','ssh','red','alimentacion','disco','memoria','tiempo'].includes(cmd))return reply('Consulta no reconocida. Escribe «ayuda» para ver las opciones. No se envió nada.');
+ const d=data.samples?.at(-1);
+ if(!d)return reply('Sin datos compartidos. Abre el enlace completo y comprueba que la emisión esté activa.');
+ const prefix=(active()?'Lectura · ':'Registro anterior · ')+local(d)+'\n';
+ const show=k=>Number.isFinite(d[k])?measurement(k,d[k]):'sin lectura';
+ if(cmd==='estado')return reply(prefix+'Pi 5 · '+show('temp_C')+' · CPU '+show('cpu_pct')+' · RAM '+show('ram_pct')+' · '+show('wifi_dBm'));
+ if(cmd==='red'){
+  const recent=(data.net||[]).filter(r=>Math.abs(d.unix_s-r.unix_s)<=60),valid=recent.filter(r=>Number.isFinite(r.rtt_ms));
+  return reply(prefix+(valid.length?'Red · '+valid.length+'/'+recent.length+' respuestas · Media '+fmt(valid.reduce((s,r)=>s+r.rtt_ms,0)/valid.length,2)+' ms':'Sin respuestas de red en este intervalo.'))
+ }
+ if(cmd==='alimentacion')return reply(prefix+(d.flags==null?'Sin diagnóstico':d.flags===0?'Sin avisos · 0x0':'Avisos registrados · 0x'+d.flags.toString(16)));
+ if(cmd==='disco')return reply(prefix+(d.disk_free_GiB==null?'Sin lectura':fmt(d.disk_free_GiB,2)+' GiB disponibles en la partición raíz.'));
+ if(cmd==='tiempo')return reply('El tiempo de encendido solo está disponible en el panel local.');
+ const k={cpu:'cpu_pct',ram:'ram_pct',temperatura:'temp_C',wifi:'wifi_dBm',ssh:'consulta_ms',memoria:'ram_pct'}[cmd];
+ reply(prefix+fields[k][0]+' · '+show(k)+(cmd==='memoria'?' en uso':''))
+}
+$('#terminal').onsubmit=e=>{e.preventDefault();run($('#command').value)};
+all('.quick button').forEach((b,i)=>b.onclick=()=>{
+ const q=i===3?'Sube a 40 cm, espera 10 segundos y aterriza':b.textContent;
+ $('#command').value=q;run(q)
+});
+function drawHistory(){
+ if(!historyData.length||$('#history').hidden)return;
+ const key=$('#histMetric').value;
+ draw($('#histPlot'),$('#histStats'),historyData,key);
+ if(!historyData.some(r=>Number.isFinite(r[key])))$('#histStats').textContent='Sin lecturas válidas de esta magnitud.'
+}
+function selectSeries(){
+ const entry=sessions.find(x=>x.id===$('#sessions').value);if(!entry)return;
+ const previous=$('#histMetric').value;
+ const keys=entry.net?['rtt_ms']:Object.keys(fields).filter(k=>k!=='rtt_ms');
+ $('#histMetric').replaceChildren(...keys.map(k=>new Option(fields[k].join(' · '),k)));
+ if(keys.includes(previous))$('#histMetric').value=previous;
+ historyData=entry.rows;
+ $('#info').textContent=local(historyData[0])+' — '+local(historyData.at(-1))+' · '+historyData.length+' muestras';
+ drawHistory()
+}
+function archive(){
+ const previous=$('#sessions').value;sessions=[];
+ for(const [name,map] of Object.entries(buckets)){
+  let session;
+  for(const row of map.values()){
+   if(!session||row.unix_s-session.rows.at(-1).unix_s>25){
+    session={net:name==='net',id:name+row.unix_s,rows:[]};sessions.push(session)
+   }
+   session.rows.push(row)
+  }
+ }
+ sessions.sort((a,b)=>b.rows[0].unix_s-a.rows[0].unix_s);
+ $('#series').hidden=!sessions.length;
+ if(sessions.length){
+  $('#sessions').replaceChildren(...sessions.map(s=>new Option((s.net?'Red':'Raspberry')+' · '+local(s.rows[0]),s.id)));
+  $('#sessions').value=sessions.find(s=>s.id===previous)?.id||sessions.find(s=>!s.net)?.id||sessions[0].id;
+  selectSeries()
+ }
+ const events=$('#events');events.replaceChildren();
+ if(!queries.length)events.textContent='Aún no has hecho ninguna consulta.';
+ for(const [time,q,s] of queries){
+  const block=document.createElement('div'),title=document.createElement('b'),info=document.createElement('small');
+  block.className='event';title.textContent=time+' · '+q;info.textContent=s;block.append(title,info);events.append(block)
+ }
+}
+$('#clear').onclick=()=>{queries.length=0;archive();$('#feedback').textContent='Consultas borradas.'};
+$('#sessions').onchange=selectSeries;$('#histMetric').onchange=drawHistory;
+$('#reload').onclick=async()=>{const b=$('#reload');b.disabled=true;b.textContent='Actualizando…';try{await sync();archive()}finally{b.disabled=false;b.textContent='Actualizar'}};
+function tab(name){
+ all('main>section').forEach(e=>e.hidden=e.id!==name);
+ all('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
+ if(name==='history')archive();
+ if(name==='monitor'){refresh();render()}
+ window.scrollTo(0,0)
+}
+all('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+window.addEventListener('resize',drawHistory);
+function pdf(rows,key){
+ const num=x=>Number.isFinite(x)?x.toFixed(2):'--';
+ let body='';
+ const text=(x,y,n,s)=>{
+  const str=s.replace(/[()\\]/g,'').replace(/[^\x20-\xff]/g,' ');
+  body+='BT /F1 '+n+' Tf '+x+' '+y+' Td ('+str+') Tj ET\n'
+ };
+ const vals=rows.map(d=>d[key]).filter(Number.isFinite);
+ body+='0.06 0.16 0.23 rg\n';
+ text(36,793,13,'SEER   /   X250     +     GROUND STATION');
+ text(36,749,22,'Registro compartido de banco');
+ text(36,717,11,iso(rows[0])+'   -   '+iso(rows.at(-1))+'    UTC');
+ text(36,685,13,fields[key].join('   /   ')+'     -     '+rows.length+' registros');
+ if(vals.length){
+  const lo=Math.min(...vals),hi=Math.max(...vals),span=Math.max(0.1,hi-lo);
+  const x=d=>68+480*(d.unix_s-rows[0].unix_s)/Math.max(1,rows.at(-1).unix_s-rows[0].unix_s);
+  const y=d=>448+170*(d[key]-lo)/span;
+  for(let i=0;i<5;i++){
+   text(25,445+i*42.5,9,num(lo+i*span/4));
+   body+='0.83 0.86 0.89 RG 0.5 w 68 '+(448+42.5*i)+' m 550 '+(448+42.5*i)+' l S\n'
+  }
+  body+='0.86 0.29 0.09 RG 1.2 w\n';
+  let prev;
+  for(const d of rows){
+   if(!Number.isFinite(d[key])){prev=null;continue}
+   const start=prev&&d.unix_s-prev.unix_s<5?prev:d;
+   body+=x(start).toFixed(2)+' '+y(start).toFixed(2)+' m '+(x(d)+0.3).toFixed(2)+' '+y(d).toFixed(2)+' l S\n';prev=d
+  }
+  text(68,425,10,iso(rows[0]).slice(11,19));text(489,425,10,iso(rows.at(-1)).slice(11,19)+' UTC')
+ }else text(36,510,12,'Sin muestras válidas para esta magnitud.');
+ ['Magnitud','Válidas','Mínimo','Media','Máximo'].forEach((label,i)=>text([36,216,300,390,480][i],376,12,label));
+ Object.keys(fields).filter(k=>k in rows[0]).forEach((k,i)=>{
+  const a=rows.map(d=>d[k]).filter(Number.isFinite);
+  [fields[k].join(' / '),String(a.length),num(Math.min(...a)),num(a.reduce((s,n)=>s+n,0)/a.length),num(Math.max(...a))].forEach((v,j)=>text([36,216,300,390,480][j],345-i*25,11,v))
+ });
+ text(36,152,11,'Medias calculadas sobre lecturas válidas. Las muestras ausentes no cuentan como ceros.');
+ text(36,128,11,'Datos de esta pestaña. El tiempo de red corresponde al enlace entre el portátil y la Raspberry.');
+ text(36,80,10,'SEER   /   Salesianos Atocha     -     Banco sin actuación de motores');
+ const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Length '+body.length+' >>\nstream\n'+body+'endstream'];
+ let s='%PDF-1.4\n',offsets=[];
+ objs.forEach((v,i)=>{offsets.push(s.length);s+=(i+1)+' 0 obj\n'+v+'\nendobj\n'});
+ const index=s.length;s+='xref\n0 6\n0000000000 65535 f \n'+offsets.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+index+'\n%%EOF\n';
+ return new Blob([Uint8Array.from(s,c=>c.charCodeAt(0))],{type:'application/pdf'})
+}
+for(const type of ['pdf','csv','jsonl'])$('#'+type).onclick=()=>{
+ if(!historyData.length)return;
+ const rows=historyData.map(d=>({utc:iso(d),...d})),keys=Object.keys(rows[0]);
+ const blob=type==='pdf'?pdf(rows,$('#histMetric').value):type==='csv'?new Blob([keys.join(',')+'\r\n'+rows.map(d=>keys.map(k=>d[k]??'').join(',')).join('\r\n')],{type:'text/csv'}):new Blob([rows.map(d=>JSON.stringify(d)).join('\n')+'\n'],{type:'application/x-ndjson'});
+ const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='SEER_'+('rtt_ms' in rows[0]?'Red':'Pi')+'_'+rows[0].utc.replace(/[:.]/g,'-')+'.'+type;
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+};
+
 const token=location.hash.slice(1);
 const msg=$('#sharing');
 let busy=false;
@@ -91,7 +245,7 @@ async function sync(){
   const latest=samples.at(-1).unix_s,age=Date.now()/1000-latest;
   const live=age>=-5&&age<25;
   data={samples,net,ts:live?Date.now()/1000:latest,live,msg:'Sesión sin actualizar'};
-  lastGood=Date.now();msg.textContent=live?'Datos de banco · Actualización cada 8–10 s':'Último registro · '+new Date(latest*1000).toLocaleString('es-ES')+' · Sin conexión en directo';
+  lastGood=Date.now();collect();msg.textContent=live?'Datos de banco · Actualización cada 8–10 s':'Último registro · '+new Date(latest*1000).toLocaleString('es-ES')+' · Sin conexión en directo';
  }catch(e){
   const link=e.message==='link';data={msg:link?'Acceso limitado':'Sin datos recientes'};
   msg.textContent=link?'Para ver la telemetría, abre el enlace completo de Dani.':'Esperando una sesión compartida de la Raspberry…';
