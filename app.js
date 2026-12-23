@@ -1,9 +1,10 @@
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 'use strict';
 const fields={temp_C:['Temperatura','°C'],cpu_pct:['CPU','%'],ram_pct:['RAM','%'],wifi_dBm:['Wi-Fi','dBm'],rtt_ms:['Red','ms'],consulta_ms:['Consulta SSH','ms']};
 let data={},metric='temp_C',picked=false,historyData=[],coords=[],lastGood=0;
 const fmt=(x,n=1)=>Number.isFinite(x)?x.toLocaleString('es-ES',{maximumFractionDigits:n}):'—';
 const ts=t=>new Date(t).toLocaleTimeString('es-ES',{hour12:false});
-const active=()=>data.live && Date.now()-lastGood<25000;
+const active=()=>data.live && performance.now()-lastGood<25000;
 const pipe=k=>k==='rtt_ms'?(data.net||[]):(data.samples||[]);
 const current=k=>pipe(k).at(-1)?.[k];
 const measurement=(k,x)=>fmt(x)+' '+fields[k][1];
@@ -44,8 +45,8 @@ for(const [k,[label,unit]] of Object.entries(fields)){
 }
 function status(id,label,ok){$(id).textContent=label;$(id).classList.toggle('ok',ok)}
 function render(){
- details();
- const pi=active(),net=data.net?.at(-1),ok=pi&&!!net&&data.ts-net.unix_s<25&&net.rtt_ms!=null;
+ if(typeof details==='function')details();
+ const pi=active(),net=data.net?.at(-1),ok=pi&&!!net&&Math.abs(data.ts-net.unix_s)<25&&net.rtt_ms!=null;
  status('#netstat',ok?'Red activa':'Red sin datos',ok);status('#pistat',pi?'Pi en directo':data.msg||'Sin conexión',pi);
  $('#updated').textContent=pi?'SSH · '+ts(data.samples.at(-1).unix_s*1000):'SIN DIRECTO';
  if(!picked)metric=pi?'temp_C':'rtt_ms';
@@ -94,7 +95,7 @@ function run(input){
  if(!q)return reply('Escribe una consulta o elige uno de los botones inferiores.');
  if(['vista previa','sube a 40 cm, espera 10 segundos y aterriza'].includes(q))return reply('Vista previa local · Subir a 40 cm → esperar 10 s → aterrizar. No se envía al equipo.');
  const alias={'como esta la raspberry':'estado','como esta la pi':'estado','como esta seer':'estado','dame el estado':'estado','a que temperatura esta la raspberry':'temperatura','que temperatura tiene':'temperatura','que temperatura tiene la pi':'temperatura','como esta la red':'red','cuanto espacio queda':'disco','cuanta memoria queda':'memoria','latencia':'red','senal':'wifi','avisos':'alimentacion','wi-fi':'wifi'};
- const cmd=Object.hasOwn(alias,q)?alias[q]:q;
+ const cmd=Object.prototype.hasOwnProperty.call(alias,q)?alias[q]:q;
  if(cmd==='ayuda'||cmd==='guia'){tab('guide');return}
  if(cmd==='registros'){tab('history');return}
  if(!['estado','temperatura','cpu','ram','wifi','ssh','red','alimentacion','disco','memoria','tiempo'].includes(cmd))return reply('Consulta no reconocida. Escribe «ayuda» para ver las opciones. No se envió nada.');
@@ -147,6 +148,7 @@ function archive(){
  }
  sessions.sort((a,b)=>b.rows[0].unix_s-a.rows[0].unix_s);
  $('#series').hidden=!sessions.length;
+ if(!sessions.length)$('#info').textContent=data.msg==='Acceso limitado'?'Abre el enlace completo de Dani para cargar las lecturas.':'Todavía no han llegado lecturas. Pulsa Actualizar para volver a comprobarlo.';
  if(sessions.length){
   $('#sessions').replaceChildren(...sessions.map(s=>new Option((s.net?'Red':'Raspberry')+' · '+local(s.rows[0]),s.id)));
   $('#sessions').value=sessions.find(s=>s.id===previous)?.id||sessions.find(s=>!s.net)?.id||sessions[0].id;
@@ -166,7 +168,7 @@ function tab(name){
  all('main>section').forEach(e=>e.hidden=e.id!==name);
  all('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
  if(name==='history')archive();
- if(name==='monitor'){refresh();render()}
+ if(name==='monitor'){render();if(typeof refresh==='function')refresh()}
  window.scrollTo(0,0)
 }
 all('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
@@ -233,7 +235,8 @@ async function sync(){
   if(!/^[a-zA-Z0-9_-]{43}$/.test(token))throw Error('link');
   const bytes=Uint8Array.from(atob(token.replaceAll('-','+').replaceAll('_','/')+'='),c=>c.charCodeAt(0));
   const key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt']);
-  const response=await fetch('https://seer-x250-banco.antiqueguild5.chatgpt.site/stream',{cache:'no-store',signal:AbortSignal.timeout(6000)});
+  const started=performance.now();
+  const response=await fetch('https://seer-x250-banco.antiqueguild5.chatgpt.site/stream?clock=1',{cache:'no-store',signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(6000):undefined});
   if(response.status===204)throw Error('empty');
   if(!response.ok)throw Error('network');
   const b=new Uint8Array(await response.arrayBuffer());
@@ -242,18 +245,21 @@ async function sync(){
   const [piRows,netRows]=JSON.parse(new TextDecoder().decode(raw));
   const samples=piRows.map(([unix_s,temp_C,cpu_pct,ram_pct,wifi_dBm,consulta_ms,flags,disk_free_GiB])=>({unix_s,temp_C,cpu_pct,ram_pct,wifi_dBm,consulta_ms,flags,disk_free_GiB}));
   const net=netRows.map(([unix_s,rtt_ms])=>({unix_s,rtt_ms}));
-  const latest=samples.at(-1).unix_s,age=Date.now()/1000-latest;
+  const latest=samples.at(-1).unix_s;
+  const serverMs=Number(response.headers.get('X-Seer-Time'))||Date.parse(response.headers.get('Date'));
+  if(!Number.isFinite(serverMs))throw Error('clock');
+  const age=(serverMs+performance.now()-started)/1000-latest;
   const live=age>=-5&&age<25;
-  data={samples,net,ts:live?Date.now()/1000:latest,live,msg:'Sesión sin actualizar'};
-  lastGood=Date.now();collect();msg.textContent=live?'Datos de banco · Actualización cada 8–10 s':'Último registro · '+new Date(latest*1000).toLocaleString('es-ES')+' · Sin conexión en directo';
+  data={samples,net,ts:serverMs/1000,live,msg:'Sesión sin actualizar'};
+  lastGood=performance.now()-Math.max(0,age)*1000;collect();msg.textContent=live?'Datos de banco · Actualización cada 8–10 s':'Último registro · '+new Date(latest*1000).toLocaleString('es-ES')+' · Sin conexión en directo';
  }catch(e){
   const link=e.message==='link';data={msg:link?'Acceso limitado':'Sin datos recientes'};
-  msg.textContent=link?'Para ver la telemetría, abre el enlace completo de Dani.':'Esperando una sesión compartida de la Raspberry…';
+  msg.textContent=link?'Para ver la telemetría, abre el enlace completo de Dani.':e.message==='clock'?'No se pudo verificar la hora del servidor. Actualiza la página.':'Esperando una sesión compartida de la Raspberry…';
  }finally{busy=false;render()}
 }
 function clock(){
  $('#clock').textContent=ts(Date.now());
- if(data.live&&(!active()||Date.now()/1000-data.samples.at(-1).unix_s>25)){data.live=false;data.msg='Sesión sin actualizar';msg.textContent='Última lectura · '+new Date(data.samples.at(-1).unix_s*1000).toLocaleString('es-ES');render()}
+ if(data.live&&(!active())){data.live=false;data.msg='Sesión sin actualizar';msg.textContent='Última lectura · '+new Date(data.samples.at(-1).unix_s*1000).toLocaleString('es-ES');render()}
 }
 clock();setInterval(clock,1000);sync();setInterval(()=>{if(!document.hidden)sync()},8500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){clock();sync()}});

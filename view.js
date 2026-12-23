@@ -10,7 +10,7 @@ const partes=[
 ['P18 · P19','Guarda lateral','La variante B añade el aro y cuatro separadores. El modelo deja 5 mm radiales respecto al barrido nominal. El aro deja abiertas las caras superior e inferior.'],
 ['E22','Batería','El volumen reservado para la batería queda bajo la placa, entre los dos patines. En la revisión v90 se estudió el recorrido de los conectores para poder extraerla.']
 ];
-const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+
 const stage=$('#stage'),canvas=$('#model'),spread={},hint=$('#piece').textContent;
 let chosen=-1,amount=0,goal=0,guard=false,refresh=()=>{},reset=()=>{},focusPiece=()=>{};
 

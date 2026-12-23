@@ -41,6 +41,10 @@ footer{padding:24px 0;color:#8f9daa;font-size:13px}.exports{flex-wrap:wrap;margi
 #device{max-width:min(48%,230px)}
 @media(max-width:520px){.scene>.title h2{flex:1}.scene>.title #device{max-width:100%;width:100%;order:3}#plate{padding:6px 10px}}
 
+.school{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.school img{width:128px;height:auto;background:white;border-radius:4px;padding:4px 7px;box-sizing:content-box}
+@media(max-width:450px){.school{gap:7px}.school img{width:108px}footer{justify-content:center}}
+
 #sharing{color:#c1ced9;font-size:14px;margin:-6px 0 17px}
 #events,#feedback{overflow-wrap:anywhere}#events small{white-space:pre-line}#histMetric,#sessions{min-width:0}
 @media(max-width:850px){.top{padding-bottom:12px}.brand span{display:none}.scene{grid-row:1}.tele{grid-row:2}.console{grid-row:3}.sensors{grid-row:4}}
