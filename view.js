@@ -20,7 +20,7 @@ const devices={
  E03:['Refrigeración de la Pi','Sin lectura de RPM. La temperatura del procesador es una medida independiente.'],
  E01a:['Controladora MicoAir743 V2','Sin integrar. No se reciben datos de actitud ni estado de armado.'],
  E01:['Variador AM32 55A','Sin telemetría del variador. Corriente y temperatura no disponibles.'],
- E22:['Batería de vuelo','Desconectada en banco. Sin medida de tensión ni carga.'],
+ E22:['Batería de vuelo','Sin mediciones de batería.'],
  MTF:['MicoAir MTF-02P','Soporte óptico P08. Sensor fuera del banco, sin altura ni flujo óptico.'],
  E06:['Módulo E06','Sin enlace de datos. Identificación del módulo pendiente de confirmar.'],
  E07:['Módulo E07','Sin enlace de datos. Identificación del módulo pendiente de confirmar.']
@@ -41,6 +41,7 @@ function details(){
  $('#partStatus').textContent=pi?(live?'En directo · '+ts(last.unix_s*1000):'Sin lectura reciente de la Pi'):item?item[1]:partes[Number(chosen.slice(1))][2];
  $('#partStatus').classList.toggle('ok',pi&&live);
  const values=$('#partValues');values.replaceChildren();
+ if(chosen==='E22'&&window.bank)$('#partStatus').textContent=window.bank.summary();
  if((pi||fan)&&live){
   for(const k of (pi?['temp_C','cpu_pct','ram_pct','wifi_dBm']:['temp_C'])){
    const btn=document.createElement('button');btn.textContent=fields[k][0]+' '+measurement(k,last[k]);btn.onclick=()=>$('#m_'+k).click();values.append(btn);

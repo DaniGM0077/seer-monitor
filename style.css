@@ -44,6 +44,15 @@ footer{padding:24px 0;color:#8f9daa;font-size:13px}.exports{flex-wrap:wrap;margi
 .school{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .school img{width:128px;height:auto;background:white;border-radius:4px;padding:4px 7px;box-sizing:content-box}
 @media(max-width:450px){.school{gap:7px}.school img{width:108px}footer{justify-content:center}}
+.grid.bank{margin-top:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));grid-template-areas:none;grid-template-rows:auto}
+.bank small{display:block;color:var(--sub);margin-top:10px;font-size:13px}
+#health{font-weight:650;margin-top:12px}
+#alerts{font:12px/1.6 var(--mono);margin-top:10px}
+#alerts div{border-top:1px solid var(--line);padding:5px 0}
+.warning{color:var(--accent)}
+.quick{flex-wrap:wrap}
+#alerts{max-height:140px;overflow:auto}
+.labLink{font-size:14px;color:var(--accent);font-weight:600}@media(max-width:550px){nav{justify-content:space-between;gap:4px}nav button,.labLink{font-size:12px}}
 
 #sharing{color:#c1ced9;font-size:14px;margin:-6px 0 17px}
 #events,#feedback{overflow-wrap:anywhere}#events small{white-space:pre-line}#histMetric,#sessions{min-width:0}

@@ -4,7 +4,11 @@ const fields={temp_C:['Temperatura','°C'],cpu_pct:['CPU','%'],ram_pct:['RAM','%
 let data={},metric='temp_C',picked=false,historyData=[],coords=[],lastGood=0;
 const fmt=(x,n=1)=>Number.isFinite(x)?x.toLocaleString('es-ES',{maximumFractionDigits:n}):'—';
 const ts=t=>new Date(t).toLocaleTimeString('es-ES',{hour12:false});
-const active=()=>data.live && performance.now()-lastGood<25000;
+const active=()=>data.live && performance.now()-lastGood<25000 && (!window.bank||fresh(data.samples?.at(-1)));
+function fresh(row){
+ const age=data.ts-row?.unix_s+(Date.now()-lastGood)/1000;
+ return age>=0&&age<7
+}
 const pipe=k=>k==='rtt_ms'?(data.net||[]):(data.samples||[]);
 const current=k=>pipe(k).at(-1)?.[k];
 const measurement=(k,x)=>fmt(x)+' '+fields[k][1];
@@ -46,7 +50,7 @@ for(const [k,[label,unit]] of Object.entries(fields)){
 function status(id,label,ok){$(id).textContent=label;$(id).classList.toggle('ok',ok)}
 function render(){
  if(typeof details==='function')details();
- const pi=active(),net=data.net?.at(-1),ok=pi&&!!net&&Math.abs(data.ts-net.unix_s)<25&&net.rtt_ms!=null;
+ const pi=active(),net=data.net?.at(-1),ok=pi&&!!net&&Math.abs(data.ts-net.unix_s)<25&&net.rtt_ms!=null&&(!window.bank||fresh(net));
  status('#netstat',ok?'Red activa':'Red sin datos',ok);status('#pistat',pi?'Pi en directo':data.msg||'Sin conexión',pi);
  $('#updated').textContent=pi?'SSH · '+ts(data.samples.at(-1).unix_s*1000):'SIN DIRECTO';
  if(!picked)metric=pi?'temp_C':'rtt_ms';
@@ -62,6 +66,7 @@ function render(){
  const recent=pipe(metric).slice(-Number($('#interval').value));
  $('#chartName').title='Lecturas del portátil';coords=draw($('#plot'),$('#stats'),recent,metric);
  $('#empty').textContent=coords.length?'':metric==='rtt_ms'?'Esperando respuestas de red':'Esperando lecturas de la Raspberry';
+ window.bank?.update();
 }
 $('#interval').onchange=render;
 $('#plot').onpointermove=e=>{
